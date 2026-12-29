@@ -1094,6 +1094,10 @@
       </nav>
 
       <div class="topbar-right">
+        <div class="seg-group" id="yearSwitcher" style="padding:3px;">
+          <button class="seg-btn active" data-year="2026">2026</button>
+          <button class="seg-btn" data-year="2027">2027</button>
+        </div>
         <button class="search-toggle-btn" id="mobileSearchBtn" title="채널 검색">🔍</button>
         <div class="search-box" id="searchBoxWrap">
           <span class="search-icon">🔍</span>
@@ -1425,7 +1429,7 @@
           <div class="tl-card success">
             <div class="tl-step">11~12월 · 구간별 격차 확정</div>
             <h4>200만~300만 미만 구간 독보적 방어</h4>
-            <p>같은 시기 <strong>200만~300만 미만 구간은 11월 107.7점</strong>을 기록했고, 일부 핵심 대형 채널에서 12월 바닥 다지기 조짐이 나타났습니다.</p>
+            <p id="tlDefenseText">같은 시기 <strong>200만~300만 미만 구간</strong>이 전 구간 중 가장 높은 방어력을 유지했고, 일부 핵심 대형 채널에서 12월 바닥 다지기 조짐이 나타났습니다.</p>
           </div>
         </div>
       </div>
@@ -1558,6 +1562,16 @@
           </table>
         </div>
       </div>
+      <!-- 6. 일간 순증 조회수 추이 (스냅샷 2일차부터 자동 활성화) -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">6. 일간 순증 조회수 추이 (누적 기간 착시 제거)</h2>
+            <p class="card-desc">매일 오전 9시 자동 수집 스냅샷의 전일 대비 차이를 계산해 ‘하루 동안 실제 발생한 노출량 변화’를 날짜 단위로 추적합니다.</p>
+          </div>
+        </div>
+        <div id="dailyDeltaBox"></div>
+      </div>
     </section>
   </main>
 
@@ -1625,6 +1639,10 @@
       '우정잉': '한국 · 토크·게임·일상 스트리밍 숏폼'
     };
 
+    let activeYear = '2026';
+    const ALL_YEARS = DATA.years ? DATA.years : { '2026': DATA };
+    let CURRENT_DATA = ALL_YEARS[activeYear] || DATA;
+
     let activeTab = 'overview';
     let currentGroup = '전체';
     let currentRankSort = 'views';
@@ -1662,31 +1680,32 @@
       return 'b-warn';
     }
     function sortedAll() {
-      return [...DATA.channels].sort((a, b) => b.subscribers - a.subscribers || b.total_views_2026 - a.total_views_2026);
+      return [...CURRENT_DATA.channels].sort((a, b) => b.subscribers - a.subscribers || b.total_views_2026 - a.total_views_2026);
     }
     function filteredChannels() {
-      return currentGroup === '전체' ? DATA.channels : DATA.channels.filter(c => c.group === currentGroup);
+      return currentGroup === '전체' ? CURRENT_DATA.channels : CURRENT_DATA.channels.filter(c => c.group === currentGroup);
     }
     function getChannel(label) {
-      return DATA.channels.find(c => c.label === label) || DATA.channels[0];
+      return CURRENT_DATA.channels.find(c => c.label === label) || CURRENT_DATA.channels[0];
     }
     function destroyChart(key) {
       if (charts[key]) { charts[key].destroy(); delete charts[key]; }
     }
 
     function initMeta() {
-      const dt = new Date(DATA.generated_at_kst);
-      const totalShorts = DATA.channels.reduce((a, c) => a + c.total_shorts_2026, 0);
+      const dt = new Date(CURRENT_DATA.generated_at_kst || DATA.generated_at_kst);
+      const totalShorts = CURRENT_DATA.channels.reduce((a, c) => a + c.total_shorts_2026, 0);
+      document.querySelector('.hero h1').textContent = `${activeYear} 국내외 유튜버 쇼츠 조회수 추이`;
       document.getElementById('metaLine').textContent =
-        `2026년 1월~12월 · 쇼츠 활동 ${DATA.channels.length}개 채널 · 총 ${fmtNum(totalShorts)}편 분석 · 최근 수집: ${dt.toLocaleString('ko-KR')}`;
+        `${activeYear}년 1월~12월 · 쇼츠 활동 ${CURRENT_DATA.channels.length}개 채널 · 총 ${fmtNum(totalShorts)}편 분석 · 최근 수집: ${dt.toLocaleString('ko-KR')}`;
       const tblTitle = document.getElementById('allTableTitle');
-      if (tblTitle) tblTitle.textContent = `전체 ${DATA.channels.length}개 채널 요약표 (구독자 높은 순)`;
+      if (tblTitle) tblTitle.textContent = `전체 ${CURRENT_DATA.channels.length}개 채널 요약표 (구독자 높은 순)`;
 
       const groups = ['전체', '1억+', '1,000만~1억 미만', '300만~1,000만 미만', '200만~300만 미만', '90만~200만 미만'];
       const row = document.getElementById('groupFilterRow');
       row.innerHTML = '';
       groups.forEach(g => {
-        const cnt = g === '전체' ? DATA.channels.length : DATA.channels.filter(c => c.group === g).length;
+        const cnt = g === '전체' ? CURRENT_DATA.channels.length : CURRENT_DATA.channels.filter(c => c.group === g).length;
         const b = document.createElement('button');
         b.className = 'pill-btn' + (g === currentGroup ? ' active' : '');
         b.dataset.group = g;
@@ -1704,7 +1723,7 @@
 
     /* ==================== TAB 1 RENDERERS ==================== */
     function renderHeroInsights() {
-      const diag = DATA.diagnostics;
+      const diag = CURRENT_DATA.diagnostics;
       if (!diag) return;
       const idx100m = diag.tier_median_index['1억+'] || [];
       const idx200_300 = diag.tier_median_index['200만~300만 미만'] || [];
@@ -1715,6 +1734,21 @@
       const brkDec = Math.min(brk100m[11] ?? 99, brk10m[11] ?? 99);
       const cnt200 = (diag.tier_members['200만~300만 미만'] || []).length;
       const cnt100 = (diag.tier_members['1억+'] || []).length;
+      const totalShorts = CURRENT_DATA.channels.reduce((a, c) => a + c.total_shorts_2026, 0);
+
+      if (totalShorts === 0) {
+        document.getElementById('heroInsights').innerHTML = `
+          <div class="insight-card" style="grid-column:1 / -1;">
+            <span class="insight-tag tag-primary">${activeYear}년 데이터 대기 중</span>
+            <div class="insight-metric num">${activeYear}년 1월 1일부터 자동 수집</div>
+            <h3 class="insight-title">2027년 1월 1일 오전 9시부터 신규 쇼츠 데이터가 자동으로 쌓입니다</h3>
+            <p class="insight-body">현재는 2026년 12월 기준입니다. 상단 <strong>2026</strong> 버튼을 눌러 올해 전체 47개 채널 분석을 확인하세요.</p>
+          </div>`;
+        return;
+      }
+
+      const tlDef = document.getElementById('tlDefenseText');
+      if (tlDef) tlDef.innerHTML = `같은 시기 <strong>200만~300만 미만 구간은 11월 ${v200_nov}점</strong>을 기록했고, 일부 핵심 대형 채널에서 12월 바닥 다지기 조짐이 나타났습니다.`;
 
       document.getElementById('heroInsights').innerHTML = `
         <div class="insight-card">
@@ -1727,7 +1761,7 @@
           <span class="insight-tag tag-success">최강 방어 · 200만~300만 (${cnt200}개)</span>
           <div class="insight-metric num">${v200_nov}점 <span>/ 11월 기준 (12월 ${v200_dec}점)</span></div>
           <h3 class="insight-title">200만~300만 미만 구간이 독보적 방어</h3>
-          <p class="insight-body">김블루·보겸s·미미미누·빠더너스·1분만 등이 속한 구간으로, 1억+ 구간 대비 약 ${ (v200_nov / Math.max(1, v100_nov)).toFixed(1) }배 높은 방어력을 보였습니다.</p>
+          <p class="insight-body">김블루·보겸s·미미미누·빠더너스·1분만 등이 속한 구간으로, 1억+ 구간 대비 약 ${(v200_nov / Math.max(1, v100_nov)).toFixed(1)}배 높은 방어력을 보였습니다.</p>
         </div>
         <div class="insight-card">
           <span class="insight-tag tag-warn">고점 돌파율 급감 · 1,000만+</span>
@@ -1773,7 +1807,7 @@
     }
 
     function renderTierCharts() {
-      const diag = DATA.diagnostics;
+      const diag = CURRENT_DATA.diagnostics;
       if (!diag) return;
       const tickColor = cssVar('--chart-tick');
       const gridColor = cssVar('--grid-line');
@@ -2221,7 +2255,7 @@
 
     /* ==================== TAB 3 RENDERERS ==================== */
     function renderStrategyVisuals() {
-      const rows = (DATA.diagnostics && DATA.diagnostics.strategy_rows) || [];
+      const rows = (CURRENT_DATA.diagnostics && CURRENT_DATA.diagnostics.strategy_rows) || [];
       const byLabel = Object.fromEntries(rows.map(r => [r.label, r]));
 
       function fillVBars(elId, picks, metricKey, subFmt, cap) {
@@ -2254,7 +2288,7 @@
       fillVBars('vbReduce', ['Junya1gou', '웃소 (Wootso)', 'Chef Rush', '빠더너스 (BDNS)', 'MrBeast', 'BeatboxJCOP', 'ISSEI'], 'med_chg', r => `업로드 ${r.cnt_chg}%`, 90);
 
       // Visual Tier Defense Bars (Nov index)
-      const diag = DATA.diagnostics;
+      const diag = CURRENT_DATA.diagnostics;
       const gBox = document.getElementById('gapBars');
       if (diag && gBox) {
         const order = [
@@ -2381,7 +2415,7 @@
     };
 
     function renderStrategyScatter() {
-      const rows = (DATA.diagnostics && DATA.diagnostics.strategy_rows) || [];
+      const rows = (CURRENT_DATA.diagnostics && CURRENT_DATA.diagnostics.strategy_rows) || [];
       const q1 = [], q2 = [], q3 = [], q4 = [];
       quadGroups = { q1: [], q2: [], q3: [], q4: [] };
       rows.forEach(r => {
@@ -2467,7 +2501,7 @@
     }
 
     function renderStrategyTable() {
-      const rows = (DATA.diagnostics && DATA.diagnostics.strategy_rows) || [];
+      const rows = (CURRENT_DATA.diagnostics && CURRENT_DATA.diagnostics.strategy_rows) || [];
       const filtered = currentStratFilter === '전체' ? rows : rows.filter(r => r.strategy === currentStratFilter);
       const sorted = [...filtered].sort((a, b) => b.subscribers - a.subscribers);
       const tbody = document.querySelector('#strategyTable tbody');
@@ -2496,7 +2530,7 @@
     }
 
     function renderDecRebound() {
-      const dr = DATA.diagnostics && DATA.diagnostics.dec_rebound;
+      const dr = CURRENT_DATA.diagnostics && CURRENT_DATA.diagnostics.dec_rebound;
       if (!dr) return;
       const upPct = dr.comparable ? ((dr.up_count / dr.comparable) * 100).toFixed(1) : '0';
       const downPct = dr.comparable ? ((dr.down_count / dr.comparable) * 100).toFixed(1) : '0';
@@ -2605,13 +2639,54 @@
     }
 
     /* ==================== NAVIGATION & INTERACTIONS ==================== */
+    function renderDailyDelta() {
+      const box = document.getElementById('dailyDeltaBox');
+      if (!box) return;
+      const snaps = DATA.daily_snapshots || [];
+      if (snaps.length < 2) {
+        box.innerHTML = `
+          <div class="callout" style="margin-top:0;">
+            <span class="callout-title">📅 일간 순증 스냅샷 수집 시작됨 (현재 ${snaps.length}일차 기록)</span>
+            매일 오전 9시 자동 수집으로 스냅샷이 <strong>2일치 이상 쌓이는 내일부터</strong> 전일 대비 순증 조회수 추이 그래프가 이 자리에 자동으로 활성화됩니다. 7일 이상 쌓이면 누적 기간 착시가 전혀 없는 순수 일간 노출량 비교가 가능합니다.
+          </div>`;
+        return;
+      }
+      const dates = [], totals = [];
+      for (let i = 1; i < snaps.length; i++) {
+        const prev = snaps[i - 1].channels || {};
+        const cur = snaps[i].channels || {};
+        let delta = 0;
+        Object.keys(cur).forEach(k => {
+          if (prev[k]) delta += Math.max(0, (cur[k].views || 0) - (prev[k].views || 0));
+        });
+        dates.push(snaps[i].date);
+        totals.push(delta);
+      }
+      box.innerHTML = '<div class="chart-box short"><canvas id="dailyDeltaChart"></canvas></div>';
+      const tickColor = cssVar('--chart-tick');
+      const gridColor = cssVar('--grid-line');
+      destroyChart('dailyDelta');
+      charts.dailyDelta = new Chart(document.getElementById('dailyDeltaChart'), {
+        type: 'bar',
+        data: { labels: dates, datasets: [{ label: '47개 채널 합산 일간 순증 조회수', data: totals, backgroundColor: '#3182f6', borderRadius: 7 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `하루 순증: +${fmtKR(c.raw)}` } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor } },
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, callback: v => fmtKR(v) } }
+          }
+        }
+      });
+    }
+
     function renderAutoBriefingAndDuration() {
-      const diag = DATA.diagnostics;
+      const diag = CURRENT_DATA.diagnostics;
       if (!diag) return;
-      const dt = new Date(DATA.generated_at_kst);
-      const totalShorts = DATA.channels.reduce((a, c) => a + c.total_shorts_2026, 0);
+      const dt = new Date(CURRENT_DATA.generated_at_kst || DATA.generated_at_kst);
+      const totalShorts = CURRENT_DATA.channels.reduce((a, c) => a + c.total_shorts_2026, 0);
       const rMeta = document.getElementById('reportMetaLine');
-      if (rMeta) rMeta.textContent = `${DATA.channels.length}개 활성 채널 · ${fmtNum(totalShorts)}편 실측 데이터 기반 · 최근 자동 갱신: ${dt.toLocaleString('ko-KR')}`;
+      if (rMeta) rMeta.textContent = `${activeYear}년 · ${CURRENT_DATA.channels.length}개 활성 채널 · ${fmtNum(totalShorts)}편 실측 데이터 기반 · 최근 자동 갱신: ${dt.toLocaleString('ko-KR')}`;
 
       const grid = document.getElementById('autoBriefingGrid');
       if (grid && diag.auto_briefing) {
@@ -2689,6 +2764,7 @@
         renderStrategyScatter();
         renderStrategyTable();
         renderDecRebound();
+        renderDailyDelta();
       }
     }
 
@@ -2713,6 +2789,30 @@
       selectChannel(label);
       switchTab('channel');
     }
+
+    // Year Switcher (2026 / 2027)
+    document.querySelectorAll('#yearSwitcher .seg-btn').forEach(b => {
+      b.onclick = () => {
+        const y = b.dataset.year;
+        activeYear = y;
+        document.querySelectorAll('#yearSwitcher .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.year === y));
+        CURRENT_DATA = ALL_YEARS[y] || {
+          generated_at_kst: DATA.generated_at_kst,
+          year: Number(y),
+          channels: DATA.channels.map(c => ({
+            ...c,
+            total_shorts_2026: 0,
+            total_views_2026: 0,
+            median_views_2026: 0,
+            monthly: Object.fromEntries(Array.from({length: 12}, (_, i) => [String(i + 1), {count: 0, views: 0, avg: 0, median: 0, p25: 0, p75: 0, breakout_rate: 0, weeks: Object.fromEntries([1,2,3,4,5].map(w => [String(w), {count: 0, views: 0, avg: 0, median: 0, p25: 0}]))}]))
+          })),
+          diagnostics: { tiers: DATA.diagnostics.tiers, tier_members: Object.fromEntries(DATA.diagnostics.tiers.map(t => [t, []])), tier_median_index: Object.fromEntries(DATA.diagnostics.tiers.map(t => [t, Array(12).fill(null)])), tier_breakout_rate: Object.fromEntries(DATA.diagnostics.tiers.map(t => [t, Array(12).fill(null)])), strategy_rows: [], duration_stats: [], auto_briefing: [], dec_rebound: { comparable: 0, up_count: 0, down_count: 0, up_channels: [] } }
+        };
+        initMeta();
+        populateChannelSelect();
+        switchTab(activeTab);
+      };
+    });
 
     // Main nav tabs
     document.querySelectorAll('.nav-btn').forEach(b => {

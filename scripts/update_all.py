@@ -148,6 +148,8 @@ def main():
         "channels": [],
     }
 
+    all_dur_views = {"15초 미만": [], "15~30초": [], "31~60초": [], "61~180초 (1~3분)": []}
+
     for entry in ch_list:
         cid = entry["channel_id"]
         ch = meta_map.get(cid)
@@ -181,6 +183,15 @@ def main():
             all_v.append(v["views"])
             if v["month"] <= 6:
                 h1_all.append(v["views"])
+            sec = v["duration_sec"]
+            if 1 <= sec <= 14:
+                all_dur_views["15초 미만"].append(v["views"])
+            elif 15 <= sec <= 30:
+                all_dur_views["15~30초"].append(v["views"])
+            elif 31 <= sec <= 60:
+                all_dur_views["31~60초"].append(v["views"])
+            elif 61 <= sec <= 180:
+                all_dur_views["61~180초 (1~3분)"].append(v["views"])
 
         h1_med = round(statistics.median(h1_all)) if h1_all else 0
         monthly = {}
@@ -294,21 +305,60 @@ def main():
                 "strategy": strat, "verdict": verdict,
             })
 
-    dec_up = []
-    dec_down_cnt = 0
+    duration_stats = []
+    for bname in ["15초 미만", "15~30초", "31~60초", "61~180초 (1~3분)"]:
+        vs = all_dur_views[bname]
+        duration_stats.append({
+            "bucket": bname,
+            "count": len(vs),
+            "median": round(statistics.median(vs)) if vs else 0,
+            "avg": round(sum(vs) / len(vs)) if vs else 0,
+        })
+
+    dec_up, dec_down = [], []
     for c in data["channels"]:
         m11, m12 = c["monthly"]["11"], c["monthly"]["12"]
         if m11["count"] > 0 and m12["count"] > 0 and m11["median"] > 0:
             pct = round(((m12["median"] - m11["median"]) / m11["median"]) * 100, 1)
+            row = {
+                "label": c["label"], "group": c["group"], "channel_id": c["channel_id"],
+                "subscribers": c["subscribers"], "m11_cnt": m11["count"], "m12_cnt": m12["count"],
+                "m11_med": m11["median"], "m12_med": m12["median"], "pct": pct,
+            }
             if m12["median"] > m11["median"]:
-                dec_up.append({
-                    "label": c["label"], "group": c["group"], "channel_id": c["channel_id"],
-                    "subscribers": c["subscribers"], "m11_cnt": m11["count"], "m12_cnt": m12["count"],
-                    "m11_med": m11["median"], "m12_med": m12["median"], "pct": pct,
-                })
+                dec_up.append(row)
             else:
-                dec_down_cnt += 1
+                dec_down.append(row)
     dec_up.sort(key=lambda x: x["pct"], reverse=True)
+    dec_down.sort(key=lambda x: x["pct"])
+
+    best_tier = max(((t, tier_index[t][10]) for t in tiers if tier_index[t][10] is not None), key=lambda x: x[1], default=("200만~300만 미만", 0))
+    worst_tier = min(((t, tier_index[t][10]) for t in tiers if tier_index[t][10] is not None), key=lambda x: x[1], default=("1억+", 0))
+    best_dur = max(duration_stats, key=lambda x: x["median"]) if duration_stats else {"bucket": "-", "median": 0}
+    stopped_chs = [c["label"] for c in data["channels"] if sum(c["monthly"][str(m)]["count"] for m in range(1, 9)) >= 20 and sum(c["monthly"][str(m)]["count"] for m in range(10, 13)) == 0]
+    surged_chs = sorted([r for r in strategy_rows if r["cnt_chg"] >= 100], key=lambda x: x["cnt_chg"], reverse=True)[:4]
+    auto_briefing = [
+        {
+            "tag": "체급 격차 감지", "tone": "danger",
+            "title": f"11월 기준 {worst_tier[0]}({worst_tier[1]}점) vs {best_tier[0]}({best_tier[1]}점)",
+            "body": f"상반기(1~6월)=100점 대비 {best_tier[0]} 구간이 {worst_tier[0]} 구간보다 약 {round(best_tier[1]/max(1,worst_tier[1]), 1)}배 높은 방어력을 유지 중입니다.",
+        },
+        {
+            "tag": "12월 반등 시그널", "tone": "success",
+            "title": f"{len(dec_up)+len(dec_down)}개 중 {len(dec_up)}개 채널 12월 반등 ({round(len(dec_up)/max(1,len(dec_up)+len(dec_down))*100, 1)}%)",
+            "body": "상위 반등: " + ", ".join(f"{r['label']}(+{r['pct']}%)" for r in dec_up[:4]) + " · 추가 하락: " + ", ".join(f"{r['label']}({r['pct']}%)" for r in dec_down[:3]),
+        },
+        {
+            "tag": "쇼츠 길이 효율", "tone": "primary",
+            "title": f"최고 중앙값 구간: {best_dur['bucket']} ({round(best_dur['median']/10000, 1)}만 뷰)",
+            "body": "길이별 편당 중앙값: " + " · ".join(f"{d['bucket']} {round(d['median']/10000, 1)}만({d['count']:,}편)" for d in duration_stats),
+        },
+        {
+            "tag": "업로드 급변 감지", "tone": "warn",
+            "title": f"하반기 2배+ 증량 {len(surged_chs)}곳 · 10~12월 중단 {len(stopped_chs)}곳",
+            "body": ("물량 급증: " + ", ".join(f"{r['label']}(+{r['cnt_chg']}%)" for r in surged_chs)) + (f" · 업로드 중단: {', '.join(stopped_chs)}" if stopped_chs else ""),
+        },
+    ]
 
     data["diagnostics"] = {
         "tiers": tiers,
@@ -316,13 +366,37 @@ def main():
         "tier_median_index": tier_index,
         "tier_breakout_rate": tier_breakout,
         "strategy_rows": strategy_rows,
+        "duration_stats": duration_stats,
+        "auto_briefing": auto_briefing,
         "dec_rebound": {
-            "comparable": len(dec_up) + dec_down_cnt,
+            "comparable": len(dec_up) + len(dec_down),
             "up_count": len(dec_up),
-            "down_count": dec_down_cnt,
+            "down_count": len(dec_down),
             "up_channels": dec_up,
         },
     }
+
+    # Save daily snapshot history for future incremental daily-views tracking
+    hist_dir = os.path.join(ROOT_DIR, "history")
+    os.makedirs(hist_dir, exist_ok=True)
+    hist_path = os.path.join(hist_dir, "daily_snapshots.json")
+    hist = []
+    if os.path.exists(hist_path):
+        try:
+            with open(hist_path, "r", encoding="utf-8") as hf:
+                hist = json.load(hf)
+        except Exception:
+            hist = []
+    today_str = datetime.now(KST).strftime("%Y-%m-%d")
+    snap = {
+        "date": today_str,
+        "generated_at_kst": data["generated_at_kst"],
+        "channels": {c["label"]: {"subs": c["subscribers"], "shorts": c["total_shorts_2026"], "views": c["total_views_2026"], "m12_med": c["monthly"]["12"]["median"]} for c in data["channels"]},
+    }
+    hist = [x for x in hist if x.get("date") != today_str]
+    hist.append(snap)
+    with open(hist_path, "w", encoding="utf-8") as hf:
+        json.dump(hist[-180:], hf, ensure_ascii=False, indent=2)
 
     # Inject updated JSON directly into existing index.html (replacing `const DATA = ...;`)
     index_path = os.path.join(ROOT_DIR, "index.html")

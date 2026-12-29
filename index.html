@@ -758,6 +758,145 @@
     .strat-list li { margin-bottom: 6px; }
     .strat-list strong { color: var(--text); font-weight: 700; display: inline; }
 
+    /* Visual Infographic Components */
+    .algo-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1.25fr;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .flow-node {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 13px 15px;
+      text-align: center;
+    }
+    .flow-node .fn-step {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      margin-bottom: 6px;
+    }
+    .flow-node .fn-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .flow-node .fn-sub { font-size: 12px; color: var(--text-2); margin-top: 3px; }
+    .flow-arrow { font-size: 18px; font-weight: 800; color: var(--text-3); text-align: center; }
+    .flow-split { display: flex; flex-direction: column; gap: 8px; }
+    .flow-branch {
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .flow-branch.pass { background: var(--success-soft); color: var(--success-text); }
+    .flow-branch.fail { background: var(--danger-soft); color: var(--danger-text); }
+
+    /* Diverging Visual Bar List inside Strategy Cards */
+    .vbar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .vbar-row {
+      display: grid;
+      grid-template-columns: 118px 1fr 78px;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.14s, transform 0.12s;
+    }
+    .vbar-row:hover { border-color: var(--primary); transform: translateX(2px); }
+    .vbar-name { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .vbar-sub { display: block; font-size: 11px; color: var(--text-3); font-weight: 500; margin-top: 2px; }
+    .vbar-track {
+      position: relative;
+      height: 12px;
+      background: var(--surface-hover);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .vbar-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--border-strong);
+      z-index: 2;
+    }
+    .vbar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+    }
+    .vbar-fill.pos { left: 50%; background: var(--success); }
+    .vbar-fill.neg { right: 50%; background: var(--danger); }
+    .vbar-val {
+      text-align: right;
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .vbar-val.pos { color: var(--success-text); }
+    .vbar-val.neg { color: var(--danger-text); }
+
+    /* Visual Gap Bar (Aging vs Tier) */
+    .gap-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-top: 12px;
+    }
+    .gap-row {
+      display: grid;
+      grid-template-columns: 124px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .gap-label { font-weight: 700; color: var(--text); }
+    .gap-track {
+      height: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .gap-fill { height: 100%; border-radius: 999px; }
+    .gap-score { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+    .strat-caption {
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin: 0 0 10px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 900px) {
+      .algo-flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); }
+    }
+
     /* Glossary Accordion */
     details.glossary {
       background: var(--surface);
@@ -1117,14 +1256,41 @@
         </div>
       </div>
 
-      <!-- 1. 타임라인 -->
+      <!-- 1. 타임라인 + 알고리즘 관문 다이어그램 -->
       <div class="card">
         <div class="card-head">
           <div>
             <h2 class="card-title">1. 유튜브 알고리즘 변화 vs 실제 지표 변곡점</h2>
-            <p class="card-desc">추측 없이 공식 정책 변화와 51개 채널 실측 지표가 맞물린 시점만 정리했습니다.</p>
+            <p class="card-desc">글을 길게 읽지 않아도 노출이 꺾이는 구조와 시점을 한눈에 볼 수 있게 도식화했습니다.</p>
           </div>
         </div>
+
+        <!-- 시각적 알고리즘 플로우 다이어그램 -->
+        <div class="algo-flow">
+          <div class="flow-node">
+            <span class="fn-step">STEP 1 · 업로드</span>
+            <div class="fn-title">비구독자 초기 테스트</div>
+            <div class="fn-sub">구독자 수와 무관하게 소규모 풀 선검증</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <span class="fn-step">STEP 2 · 핵심 관문</span>
+            <div class="fn-title">노출당 시청시간 · 오리지널</div>
+            <div class="fn-sub">완주율·이탈률·반복 템플릿 여부 판정</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-split">
+            <div class="flow-branch pass">
+              <span>✅ 관문 통과 (오리지널·고완주)</span>
+              <span>대규모 추천 확산</span>
+            </div>
+            <div class="flow-branch fail">
+              <span>⛔ 관문 미달 (반복·템플릿)</span>
+              <span>노출 즉시 중단 (급락)</span>
+            </div>
+          </div>
+        </div>
+
         <div class="timeline-grid">
           <div class="tl-card">
             <div class="tl-step">알고리즘 기준 변화</div>
@@ -1149,42 +1315,37 @@
         </div>
       </div>
 
-      <!-- 2. 대응 전략 요약 4카드 -->
+      <!-- 2. 대응 전략 시각 비교 카드 (Diverging Visual Bars) -->
       <div class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">2. 하반기 하락 국면에서 채널별 대응 전략과 성패</h2>
-            <p class="card-desc">상반기(1~6월) 월평균 대비 하반기(7~11월) 월평균 업로드량·중앙값·총조회수 비교 결과입니다.</p>
+            <h2 class="card-title">2. 하반기 대응 전략별 승패 한눈에 보기</h2>
+            <p class="card-desc">오른쪽 초록 막대 = 상승·방어 성공 / 왼쪽 빨간 막대 = 하락·역효과 (채널을 클릭하면 월별·주별 상세로 이동합니다)</p>
           </div>
         </div>
         <div class="strat-grid">
           <div class="strat-box">
-            <h4>📈 물량 확대 전략 (업로드 +20% 이상)</h4>
-            <ul class="strat-list">
-              <li><strong>성공 (저빈도 출발):</strong> <strong>Sagawa</strong>(+140% 증량 → 총조회수 +189.6%), <strong>Dude Perfect</strong>(+212% → +84.4%), <strong>슈카월드</strong>(+654% → +405%), <strong>보물섬</strong>(+209% → +567%)</li>
-              <li><strong>한계·역효과 (대형·다작):</strong> <strong>보겸TV</strong>(+123% 증량 → 중앙값 -91.1%, 총조회수 -77.0%), <strong>Bayashi TV</strong>(+61% → -37.9%), <strong>김프로</strong>(11~12월 월 127~134편 폭증 → 중앙값 95만 급락)</li>
-            </ul>
+            <h4>📈 물량 확대 전략 (업로드 +20%↑ · 월 총조회수 변화)</h4>
+            <p class="strat-caption">원래 업로드를 적게 하던 채널은 총조회수가 폭발했지만, 이미 체급이 큰 채널은 물량만으로 하락을 막지 못했습니다.</p>
+            <div class="vbar-list" id="vbExpand"></div>
           </div>
+
           <div class="strat-box">
-            <h4>⏱️ 고정 루틴 유지 전략 (변동 ±20% 이내)</h4>
-            <ul class="strat-list">
-              <li><strong>무풍지대·성장:</strong> <strong>Zack D. Films</strong>(월 148편 3D 지식 쇼츠 → 중앙값 -4.1%, 1,000만+ 중 유일 방어), <strong>침착맨</strong>(+25.1%), <strong>김블루</strong>(+13.0%), <strong>미미미누</strong>(+0.9%)</li>
-              <li><strong>포맷 피로도 노출:</strong> 같은 월 100편 다작이라도 <strong>군림보</strong>(-53.9%)는 김블루(+13.0%)와 정반대로 하락. 노출 축소기엔 완주율·신선도 차이가 크게 벌어짐</li>
-            </ul>
+            <h4>⏱️ 고정 루틴 유지 전략 (변동 ±20% · 편당 중앙값 변화)</h4>
+            <p class="strat-caption">비슷한 주기로 올려도 <strong>완주율이 높은 정보형·팬덤형</strong>은 버텼고, 포맷 피로도가 쌓인 채널은 크게 꺾였습니다.</p>
+            <div class="vbar-list" id="vbSteady"></div>
           </div>
+
           <div class="strat-box">
-            <h4>✂️ 업로드 감축 · 중단 전략 (-20% 이하)</h4>
-            <ul class="strat-list">
-              <li><strong>편당 효율 방어:</strong> <strong>Junya1gou</strong>(-79.7% 대폭 감축 → 편당 중앙값 +18.6% 반등), <strong>웃소</strong>(-23.8% → 중앙값 -0.2% 유지), <strong>빠더너스</strong>(-26.5% → 총조회수 -5.5% 선방). <strong>구래</strong>는 9월 이후 사실상 중단</li>
-              <li><strong>이중 타격:</strong> <strong>ISSEI</strong>(-65% → 총조회수 -89.5%), <strong>MrBeast</strong>(-51% → -79.9%), <strong>BeatboxJCOP</strong>(-41% → -78.2%)는 감축과 노출 하락이 겹침</li>
-            </ul>
+            <h4>✂️ 업로드 감축 전략 (-20%↓ · 편당 중앙값 변화)</h4>
+            <p class="strat-caption">편수를 줄여 <strong>1편당 퀄리티·효율을 방어</strong>한 곳(Junya·웃소)과, 감축+노출하락이 겹친 곳으로 갈렸습니다.</p>
+            <div class="vbar-list" id="vbReduce"></div>
           </div>
+
           <div class="strat-box">
-            <h4>📌 데이터 해석 시 객관적 체크포인트</h4>
-            <ul class="strat-list">
-              <li><strong>누적 기간(Aging) 분리:</strong> 최근 영상일수록 누적 일수가 짧지만, 이 효과는 모든 구간에 공통 적용됩니다. <strong>200만~300만(107점) vs 1억+(13점)</strong> 격차가 순수 체급 차이입니다.</li>
-              <li><strong>비교 기간 공정화:</strong> 전략 증감표는 12월 진행 중 데이터를 제외하고 <strong>상반기(1~6월) vs 하반기(7~11월 완료 5개월)</strong> 월평균으로 비교했습니다.</li>
-            </ul>
+            <h4>📊 체급별 11월 방어력 격차 (상반기=100 기준)</h4>
+            <p class="strat-caption">최근 영상 누적 기간이 짧은 효과는 모든 구간에 공통 적용됩니다. 아래 막대 길이 차이가 <strong>순수 체급별 노출 격차</strong>입니다.</p>
+            <div class="gap-bars" id="gapBars"></div>
           </div>
         </div>
       </div>
@@ -1249,6 +1410,9 @@
         </div>
         <div class="kpi-grid" id="decReboundKpis" style="grid-template-columns:repeat(3,1fr);"></div>
         <div class="callout" id="decReboundSummary" style="margin-top:0;margin-bottom:16px;"></div>
+        <div class="chart-box" style="margin-bottom:18px;height:310px;">
+          <canvas id="decReboundChart"></canvas>
+        </div>
         <div class="table-wrap">
           <table id="decReboundTable">
             <thead>
@@ -1892,6 +2056,66 @@
     }
 
     /* ==================== TAB 3 RENDERERS ==================== */
+    function renderStrategyVisuals() {
+      const rows = (DATA.diagnostics && DATA.diagnostics.strategy_rows) || [];
+      const byLabel = Object.fromEntries(rows.map(r => [r.label, r]));
+
+      function fillVBars(elId, picks, metricKey, subFmt, cap) {
+        const box = document.getElementById(elId);
+        if (!box) return;
+        box.innerHTML = '';
+        picks.forEach(label => {
+          const r = byLabel[label];
+          if (!r) return;
+          const val = r[metricKey];
+          const w = Math.min(50, (Math.abs(val) / cap) * 50);
+          const isPos = val >= 0;
+          const div = document.createElement('div');
+          div.className = 'vbar-row';
+          div.innerHTML = `
+            <div class="vbar-name">${r.label}<span class="vbar-sub">${subFmt(r)}</span></div>
+            <div class="vbar-track">
+              <div class="vbar-center"></div>
+              <div class="vbar-fill ${isPos ? 'pos' : 'neg'}" style="width:${Math.max(2, w)}%"></div>
+            </div>
+            <div class="vbar-val ${isPos ? 'pos' : 'neg'}">${isPos ? '+' : ''}${val}%</div>
+          `;
+          div.onclick = () => jumpToChannel(r.label);
+          box.appendChild(div);
+        });
+      }
+
+      fillVBars('vbExpand', ['Sagawa', 'Dude Perfect', '슈카월드', '보물섬', 'IShowSpeed', 'Bayashi TV', '보겸TV'], 'tot_chg', r => `업로드 +${r.cnt_chg}%`, 200);
+      fillVBars('vbSteady', ['침착맨', '김블루', '미미미누', 'Zack D. Films', '김프로 (KIMPRO)', '군림보', '숏박스'], 'med_chg', r => `월 ${r.h2_m_cnt}편 유지`, 80);
+      fillVBars('vbReduce', ['Junya1gou', '웃소 (Wootso)', 'Chef Rush', '빠더너스 (BDNS)', 'MrBeast', 'BeatboxJCOP', 'ISSEI'], 'med_chg', r => `업로드 ${r.cnt_chg}%`, 90);
+
+      // Visual Tier Defense Bars (Nov index)
+      const diag = DATA.diagnostics;
+      const gBox = document.getElementById('gapBars');
+      if (diag && gBox) {
+        const order = [
+          { t: '200만~300만 미만', color: '#00b074' },
+          { t: '90만~200만 미만', color: '#3182f6' },
+          { t: '300만~1,000만 미만', color: '#7c3aed' },
+          { t: '1,000만~1억 미만', color: '#f59e0b' },
+          { t: '1억+', color: '#f04452' }
+        ];
+        gBox.innerHTML = '';
+        order.forEach(item => {
+          const arr = diag.tier_median_index[item.t] || [];
+          const nov = arr[10] ?? 0;
+          const pct = Math.min(100, (nov / 115) * 100);
+          gBox.innerHTML += `
+            <div class="gap-row">
+              <div class="gap-label">${item.t}</div>
+              <div class="gap-track"><div class="gap-fill" style="width:${pct}%;background:${item.color};"></div></div>
+              <div class="gap-score" style="color:${item.color};">${nov}점</div>
+            </div>
+          `;
+        });
+      }
+    }
+
     function renderStrategyScatter() {
       const rows = (DATA.diagnostics && DATA.diagnostics.strategy_rows) || [];
       const q1 = [], q2 = [], q3 = [], q4 = [];
@@ -2013,7 +2237,48 @@
 
       const tbody = document.querySelector('#decReboundTable tbody');
       tbody.innerHTML = '';
-      [...dr.up_channels].sort((a, b) => (b.subscribers || 0) - (a.subscribers || 0)).forEach(r => {
+      const sortedUp = [...dr.up_channels].sort((a, b) => (b.subscribers || 0) - (a.subscribers || 0));
+
+      // Visual 11월->12월 반등률 가로 막대 차트
+      const tickColor = cssVar('--chart-tick');
+      const gridColor = cssVar('--grid-line');
+      const byPct = [...dr.up_channels].sort((a, b) => b.pct - a.pct);
+      destroyChart('decRebound');
+      charts.decRebound = new Chart(document.getElementById('decReboundChart'), {
+        type: 'bar',
+        data: {
+          labels: byPct.map(r => r.label),
+          datasets: [{
+            label: '11월 대비 12월 편당 중앙값 상승률 (%)',
+            data: byPct.map(r => r.pct),
+            backgroundColor: '#00b074',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, els) => { if (els.length > 0) jumpToChannel(byPct[els[0].index].label); },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const r = byPct[ctx.dataIndex];
+                  return `11월 ${fmtKR(r.m11_med)} → 12월 ${fmtKR(r.m12_med)} (+${r.pct}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, callback: v => '+' + v + '%' } },
+            y: { grid: { display: false }, ticks: { color: tickColor, font: { weight: '700' } } }
+          }
+        }
+      });
+
+      sortedUp.forEach(r => {
         const tr = document.createElement('tr');
         tr.className = 'clickable';
         tr.innerHTML = `
@@ -2052,6 +2317,7 @@
         renderCompareChart();
         renderAllChannelsTable();
       } else if (tab === 'report') {
+        renderStrategyVisuals();
         renderStrategyScatter();
         renderStrategyTable();
         renderDecRebound();
